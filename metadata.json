@@ -1,0 +1,6 @@
+{
+  "name": "Moto-Care",
+  "description": "Cross-platform motorcycle maintenance tracker, automated service reminders, cloud-synced repair history, and professional service record exporter for iOS and Android.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

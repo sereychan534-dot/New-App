@@ -1,0 +1,372 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Rider profile and cross-device notification preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "unitSystem": {
+          "type": "string",
+          "enum": ["km", "mi"]
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 3,
+          "pattern": "^[A-Z]{3}$"
+        },
+        "notificationsEnabled": {
+          "type": "boolean"
+        },
+        "reminderLeadDays": {
+          "type": "integer"
+        },
+        "reminderLeadDistance": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "unitSystem",
+        "currency",
+        "notificationsEnabled",
+        "reminderLeadDays",
+        "reminderLeadDistance",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Motorcycle": {
+      "title": "Motorcycle",
+      "description": "A motorcycle registered in the rider's cloud-synced garage.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nickname": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "make": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "year": {
+          "type": "integer"
+        },
+        "vin": {
+          "type": "string",
+          "maxLength": 25
+        },
+        "licensePlate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "engineCc": {
+          "type": "integer"
+        },
+        "odometer": {
+          "type": "integer"
+        },
+        "unit": {
+          "type": "string",
+          "enum": ["km", "mi"]
+        },
+        "photoPreset": {
+          "type": "string",
+          "enum": ["sport", "adventure", "cruiser", "commuter"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "nickname",
+        "make",
+        "model",
+        "year",
+        "vin",
+        "licensePlate",
+        "engineCc",
+        "odometer",
+        "unit",
+        "photoPreset",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MaintenanceSchedule": {
+      "title": "MaintenanceSchedule",
+      "description": "Recurring service interval and automated notification schedule for a motorcycle.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bikeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Engine Oil",
+            "Chain & Sprocket",
+            "Brakes",
+            "Tires",
+            "Valve Clearance",
+            "Coolant & Fluids",
+            "Battery & Electrical",
+            "General Inspection"
+          ]
+        },
+        "intervalDistance": {
+          "type": "integer"
+        },
+        "intervalMonths": {
+          "type": "integer"
+        },
+        "lastServiceOdometer": {
+          "type": "integer"
+        },
+        "lastServiceDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "nextDueOdometer": {
+          "type": "integer"
+        },
+        "nextDueDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["routine", "critical"]
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "notificationsActive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "bikeId",
+        "title",
+        "category",
+        "intervalDistance",
+        "intervalMonths",
+        "lastServiceOdometer",
+        "lastServiceDate",
+        "nextDueOdometer",
+        "nextDueDate",
+        "priority",
+        "active",
+        "notificationsActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ServiceRecord": {
+      "title": "ServiceRecord",
+      "description": "Completed repair or maintenance log entry for professional service records.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bikeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "scheduleId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "serviceDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "odometerAtService": {
+          "type": "integer"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Engine Oil",
+            "Chain & Sprocket",
+            "Brakes",
+            "Tires",
+            "Valve Clearance",
+            "Coolant & Fluids",
+            "Battery & Electrical",
+            "Repair",
+            "General Inspection"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "serviceType": {
+          "type": "string",
+          "enum": ["Routine Maintenance", "Repair", "Inspection", "Upgrade"]
+        },
+        "providerName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "technician": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "cost": {
+          "type": "number"
+        },
+        "partsSummary": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "warrantyMonths": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "bikeId",
+        "scheduleId",
+        "serviceDate",
+        "odometerAtService",
+        "category",
+        "title",
+        "serviceType",
+        "providerName",
+        "technician",
+        "cost",
+        "partsSummary",
+        "notes",
+        "warrantyMonths",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private user profile and notification preferences isolated per authenticated rider."
+    },
+    "/motorcycles/{bikeId}": {
+      "schema": {
+        "$ref": "#/entities/Motorcycle"
+      },
+      "description": "Cloud-synced motorcycles owned by riders."
+    },
+    "/maintenanceSchedules/{scheduleId}": {
+      "schema": {
+        "$ref": "#/entities/MaintenanceSchedule"
+      },
+      "description": "Recurring maintenance interval schedules and notification rules tied to a motorcycle."
+    },
+    "/serviceRecords/{recordId}": {
+      "schema": {
+        "$ref": "#/entities/ServiceRecord"
+      },
+      "description": "Permanent repair and maintenance history entries used for cloud sync and professional PDF/CSV exports."
+    }
+  }
+}

@@ -1,0 +1,277 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default deny all reads and writes
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null
+        && (
+          request.auth.token.email_verified == true
+          || request.auth.token.firebase.sign_in_provider == 'facebook.com'
+        );
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'unitSystem', 'currency',
+          'notificationsEnabled', 'reminderLeadDays', 'reminderLeadDistance',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'unitSystem', 'currency',
+          'notificationsEnabled', 'reminderLeadDays', 'reminderLeadDistance',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.unitSystem in ['km', 'mi']
+        && data.currency is string && data.currency.size() == 3 && data.currency.matches('^[A-Z]{3}$')
+        && data.notificationsEnabled is bool
+        && data.reminderLeadDays is int && data.reminderLeadDays >= 1 && data.reminderLeadDays <= 90
+        && data.reminderLeadDistance is int && data.reminderLeadDistance >= 50 && data.reminderLeadDistance <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMotorcycle(data) {
+      return data.keys().hasAll([
+          'ownerId', 'nickname', 'make', 'model', 'year', 'vin',
+          'licensePlate', 'engineCc', 'odometer', 'unit', 'photoPreset',
+          'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'nickname', 'make', 'model', 'year', 'vin',
+          'licensePlate', 'engineCc', 'odometer', 'unit', 'photoPreset',
+          'notes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.nickname is string && data.nickname.size() >= 1 && data.nickname.size() <= 60
+        && data.make is string && data.make.size() >= 1 && data.make.size() <= 50
+        && data.model is string && data.model.size() >= 1 && data.model.size() <= 60
+        && data.year is int && data.year >= 1950 && data.year <= 2035
+        && data.vin is string && data.vin.size() <= 25
+        && data.licensePlate is string && data.licensePlate.size() <= 20
+        && data.engineCc is int && data.engineCc >= 49 && data.engineCc <= 3500
+        && data.odometer is int && data.odometer >= 0 && data.odometer <= 999999
+        && data.unit in ['km', 'mi']
+        && data.photoPreset in ['sport', 'adventure', 'cruiser', 'commuter']
+        && data.notes is string && data.notes.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMaintenanceSchedule(data) {
+      return data.keys().hasAll([
+          'ownerId', 'bikeId', 'title', 'category', 'intervalDistance',
+          'intervalMonths', 'lastServiceOdometer', 'lastServiceDate',
+          'nextDueOdometer', 'nextDueDate', 'priority', 'active',
+          'notificationsActive', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'bikeId', 'title', 'category', 'intervalDistance',
+          'intervalMonths', 'lastServiceOdometer', 'lastServiceDate',
+          'nextDueOdometer', 'nextDueDate', 'priority', 'active',
+          'notificationsActive', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.bikeId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && data.category in [
+          'Engine Oil', 'Chain & Sprocket', 'Brakes', 'Tires',
+          'Valve Clearance', 'Coolant & Fluids', 'Battery & Electrical', 'General Inspection'
+        ]
+        && data.intervalDistance is int && data.intervalDistance >= 0 && data.intervalDistance <= 100000
+        && data.intervalMonths is int && data.intervalMonths >= 0 && data.intervalMonths <= 120
+        && data.lastServiceOdometer is int && data.lastServiceOdometer >= 0 && data.lastServiceOdometer <= 999999
+        && isValidDateStr(data.lastServiceDate)
+        && data.nextDueOdometer is int && data.nextDueOdometer >= 0 && data.nextDueOdometer <= 1099999
+        && isValidDateStr(data.nextDueDate)
+        && data.priority in ['routine', 'critical']
+        && data.active is bool
+        && data.notificationsActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidServiceRecord(data) {
+      return data.keys().hasAll([
+          'ownerId', 'bikeId', 'scheduleId', 'serviceDate', 'odometerAtService',
+          'category', 'title', 'serviceType', 'providerName', 'technician',
+          'cost', 'partsSummary', 'notes', 'warrantyMonths', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'bikeId', 'scheduleId', 'serviceDate', 'odometerAtService',
+          'category', 'title', 'serviceType', 'providerName', 'technician',
+          'cost', 'partsSummary', 'notes', 'warrantyMonths', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.bikeId)
+        && data.scheduleId is string && data.scheduleId.size() <= 128
+        && isValidDateStr(data.serviceDate)
+        && data.odometerAtService is int && data.odometerAtService >= 0 && data.odometerAtService <= 999999
+        && data.category in [
+          'Engine Oil', 'Chain & Sprocket', 'Brakes', 'Tires',
+          'Valve Clearance', 'Coolant & Fluids', 'Battery & Electrical', 'Repair', 'General Inspection'
+        ]
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && data.serviceType in ['Routine Maintenance', 'Repair', 'Inspection', 'Upgrade']
+        && data.providerName is string && data.providerName.size() <= 100
+        && data.technician is string && data.technician.size() <= 80
+        && (data.cost is int || data.cost is float) && data.cost >= 0 && data.cost <= 100000
+        && data.partsSummary is string && data.partsSummary.size() <= 300
+        && data.notes is string && data.notes.size() <= 1000
+        && data.warrantyMonths is int && data.warrantyMonths >= 0 && data.warrantyMonths <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Users: strict owner-only get/create/update (PII isolated; no list allowed)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'email', 'unitSystem', 'currency',
+          'notificationsEnabled', 'reminderLeadDays', 'reminderLeadDistance', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Motorcycles: cloud-synced rider garage
+    match /motorcycles/{bikeId} {
+      allow get: if isValidId(bikeId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(bikeId)
+        && isSignedIn()
+        && isValidMotorcycle(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(bikeId)
+        && isOwner(existing().ownerId)
+        && isValidMotorcycle(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update odometer reading
+          incoming().diff(existing()).affectedKeys().hasOnly(['odometer', 'updatedAt'])
+          ||
+          // Action: Edit motorcycle details
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'nickname', 'make', 'model', 'year', 'vin', 'licensePlate',
+            'engineCc', 'odometer', 'unit', 'photoPreset', 'notes', 'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(bikeId) && isOwner(existing().ownerId);
+    }
+
+    // Maintenance Schedules: automated service interval rules
+    match /maintenanceSchedules/{scheduleId} {
+      allow get: if isValidId(scheduleId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(scheduleId)
+        && isSignedIn()
+        && isValidMaintenanceSchedule(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/motorcycles/$(incoming().bikeId))
+        && get(/databases/$(database)/documents/motorcycles/$(incoming().bikeId)).data.ownerId == request.auth.uid;
+      allow update: if isValidId(scheduleId)
+        && isOwner(existing().ownerId)
+        && isValidMaintenanceSchedule(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().bikeId == existing().bikeId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Complete service cycle & advance due target
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'lastServiceOdometer', 'lastServiceDate', 'nextDueOdometer', 'nextDueDate', 'updatedAt'
+          ])
+          ||
+          // Action: Toggle reminder notifications or active state
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'active', 'notificationsActive', 'updatedAt'
+          ])
+          ||
+          // Action: Edit full schedule parameters
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'category', 'intervalDistance', 'intervalMonths',
+            'lastServiceOdometer', 'lastServiceDate', 'nextDueOdometer', 'nextDueDate',
+            'priority', 'active', 'notificationsActive', 'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(scheduleId) && isOwner(existing().ownerId);
+    }
+
+    // Service Records: repair and maintenance logbook
+    match /serviceRecords/{recordId} {
+      allow get: if isValidId(recordId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(recordId)
+        && isSignedIn()
+        && isValidServiceRecord(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/motorcycles/$(incoming().bikeId))
+        && get(/databases/$(database)/documents/motorcycles/$(incoming().bikeId)).data.ownerId == request.auth.uid;
+      allow update: if isValidId(recordId)
+        && isOwner(existing().ownerId)
+        && isValidServiceRecord(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().bikeId == existing().bikeId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'scheduleId', 'serviceDate', 'odometerAtService', 'category', 'title',
+          'serviceType', 'providerName', 'technician', 'cost', 'partsSummary',
+          'notes', 'warrantyMonths', 'updatedAt'
+        ]);
+      allow delete: if isValidId(recordId) && isOwner(existing().ownerId);
+    }
+  }
+}
